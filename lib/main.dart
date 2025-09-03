@@ -3,22 +3,19 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:first_app/firebase_options.dart';
 import 'package:first_app/home.dart';
 import 'package:first_app/notfication_service.dart';
+import 'package:first_app/product.dart';
 import 'package:flutter/material.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-  // Set background handler
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   FirebaseMessaging.onBackgroundMessage(handledBackgroundMessage);
 
   runApp(const MyApp());
 }
-
-// Global navigator key
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -28,12 +25,16 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  final NotficationService _notificationService = NotficationService();
+  final NotificationService _notificationService = NotificationService();
 
   @override
   void initState() {
     super.initState();
-    _notificationService.initFCM(navigatorKey as GlobalKey<NavigatorState>); // Pass navigator key instead of context
+
+    // Run notification setup AFTER the first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _notificationService.initFCM(navigatorKey);
+    });
   }
 
   @override
@@ -46,12 +47,12 @@ class _MyAppState extends State<MyApp> {
       ),
       home: const HomeScreen(),
       routes: {
-        '/home': (context) => const HomeScreen(),
+        '/product': (context) => const ProductScreen(),
       },
     );
   }
 }
 
 Future<void> handledBackgroundMessage(RemoteMessage message) async {
-  print("Handling a background message: ${message.notification?.title}");
+  debugPrint("Handling a background message: ${message.messageId}");
 }
